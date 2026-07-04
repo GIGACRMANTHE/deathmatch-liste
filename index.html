@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deathmatch List — Suivi live du Pro Deathmatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===================================================================
+   DEATHMATCH LIST — thèmes
+   =================================================================== */
+:root{
+  --radius: 10px;
+  --font-display: 'Chakra Petch', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* ---- Thème 1 : HUD Tactique (défaut) ---- */
+[data-theme="hud"]{
+  --bg: #080b10;
+  --bg-panel: #10151d;
+  --bg-panel-alt: #161d28;
+  --border: #263447;
+  --text: #dfe8f2;
+  --text-muted: #6f8299;
+  --accent: #ffb454;
+  --accent-2: #3fd6d6;
+  --danger: #ff5d5d;
+  --success: #57e08a;
+  --scan-opacity: 0.05;
+}
+
+/* ---- Thème 2 : Clair ---- */
+[data-theme="light"]{
+  --bg: #f3f5f8;
+  --bg-panel: #ffffff;
+  --bg-panel-alt: #eef1f5;
+  --border: #dde3ea;
+  --text: #121721;
+  --text-muted: #5c6a7a;
+  --accent: #d9720a;
+  --accent-2: #0c8fa8;
+  --danger: #d13b3b;
+  --success: #1c9a56;
+  --scan-opacity: 0;
+}
+
+/* ---- Thème 3 : Cyberpunk ---- */
+[data-theme="cyber"]{
+  --bg: #08040f;
+  --bg-panel: #140a24;
+  --bg-panel-alt: #1c0f32;
+  --border: #3a1d5c;
+  --text: #f1e6ff;
+  --text-muted: #a186c9;
+  --accent: #ff2e97;
+  --accent-2: #00f0ff;
+  --danger: #ff3860;
+  --success: #39ff88;
+  --scan-opacity: 0.08;
+}
+
+/* ---- Thème 4 : Starblast Rouge ---- */
+[data-theme="starblast"]{
+  --bg: #130606;
+  --bg-panel: #1e0b0b;
+  --bg-panel-alt: #260f0f;
+  --border: #4a1c1c;
+  --text: #ffe9e0;
+  --text-muted: #c08d82;
+  --accent: #ff5a3c;
+  --accent-2: #ffbb33;
+  --danger: #ff3b3b;
+  --success: #3ddc84;
+  --scan-opacity: 0.06;
+}
+
+/* ---- Thème 5 : Matrix ---- */
+[data-theme="matrix"]{
+  --bg: #000903;
+  --bg-panel: #04140a;
+  --bg-panel-alt: #071d0d;
+  --border: #123d20;
+  --text: #c9ffd8;
+  --text-muted: #559a6e;
+  --accent: #3dff77;
+  --accent-2: #a6ff00;
+  --danger: #ff5050;
+  --success: #3dff77;
+  --scan-opacity: 0.08;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-display);
+  min-height:100vh;
+  position:relative;
+  transition:background .3s ease, color .3s ease;
+}
+
+/* subtle scanline texture — signature look of the HUD */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:9999;
+  background:repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,var(--scan-opacity)) 0px,
+    rgba(255,255,255,var(--scan-opacity)) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode:overlay;
+}
+
+a{color:var(--accent-2);}
+
+.mono{font-family:var(--font-mono);}
+
+/* ---------------- layout ---------------- */
+.wrap{
+  max-width:1180px;
+  margin:0 auto;
+  padding:20px 18px 60px;
+}
+
+/* ---------------- topbar ---------------- */
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+  padding-bottom:16px;
+  margin-bottom:18px;
+  border-bottom:1px solid var(--border);
+}
+.brand{display:flex; align-items:center; gap:12px;}
+.brand-mark{
+  width:40px; height:40px;
+  border:2px solid var(--accent);
+  border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px;
+  color:var(--accent);
+  position:relative;
+  flex-shrink:0;
+}
+.brand-mark::before, .brand-mark::after{
+  content:"";
+  position:absolute;
+  width:6px; height:6px;
+  border:1px solid var(--accent-2);
+}
+.brand h1{
+  font-size:20px;
+  letter-spacing:1px;
+  margin:0;
+  font-weight:700;
+  text-transform:uppercase;
+}
+.brand p{
+  margin:2px 0 0;
+  font-size:12px;
+  color:var(--text-muted);
+}
+.topbar-right{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+
+.status-pill{
+  display:flex; align-items:center; gap:7px;
+  padding:6px 12px;
+  border:1px solid var(--border);
+  border-radius:100px;
+  font-family:var(--font-mono);
+  font-size:12px;
+  background:var(--bg-panel);
+}
+.status-dot{
+  width:8px; height:8px; border-radius:50%;
+  background:var(--text-muted);
+}
+.status-dot.on{ background:var(--success); box-shadow:0 0 8px var(--success); animation:pulse 1.6s infinite; }
+.status-dot.warn{ background:var(--accent); box-shadow:0 0 8px var(--accent); }
+@keyframes pulse{
+  0%,100%{opacity:1;}
+  50%{opacity:.35;}
+}
+
+select, input[type="text"], button{
+  font-family:var(--font-display);
+  background:var(--bg-panel);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:7px 10px;
+  font-size:13px;
+}
+select:hover, button:hover{border-color:var(--accent);}
+button{cursor:pointer;}
+button.primary{
+  background:var(--accent);
+  color:var(--bg);
+  border-color:var(--accent);
+  font-weight:600;
+}
+button.danger-btn{
+  border-color:var(--danger);
+  color:var(--danger);
+  background:transparent;
+}
+button.danger-btn:hover{ background:var(--danger); color:#fff; }
+
+/* ---------------- tabs ---------------- */
+.tabs{
+  display:flex; gap:6px; margin-bottom:20px; flex-wrap:wrap;
+}
+.tab-btn{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text-muted);
+  padding:9px 16px;
+  border-radius:8px 8px 0 0;
+  font-size:13px;
+  letter-spacing:.5px;
+  text-transform:uppercase;
+  font-weight:600;
+}
+.tab-btn.active{
+  color:var(--accent);
+  border-color:var(--accent);
+  border-bottom-color:var(--bg);
+  background:var(--bg-panel);
+}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ---------------- overview cards ---------------- */
+.overview{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(190px,1fr));
+  gap:12px;
+  margin-bottom:24px;
+}
+.stat-card{
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  position:relative;
+  overflow:hidden;
+}
+.stat-card::before{
+  content:"";
+  position:absolute; top:0; left:0; width:3px; height:100%;
+  background:var(--accent);
+}
+.stat-card .label{
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  color:var(--text-muted);
+  margin-bottom:6px;
+}
+.stat-card .value{
+  font-family:var(--font-mono);
+  font-size:26px;
+  font-weight:700;
+  color:var(--text);
+}
+.stat-card .value small{
+  font-size:13px;
+  color:var(--text-muted);
+  font-weight:400;
+}
+
+/* ---------------- server cards (live tab) ---------------- */
+.filters-row{
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.filters-row label{font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:5px;}
+
+.server-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(300px,1fr));
+  gap:14px;
+}
+.server-card{
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  position:relative;
+}
+.server-card .corner{
+  position:absolute; width:10px; height:10px;
+  border-color:var(--accent-2);
+  border-style:solid;
+  opacity:.6;
+}
+.server-card .corner.tl{top:6px;left:6px;border-width:2px 0 0 2px;}
+.server-card .corner.br{bottom:6px;right:6px;border-width:0 2px 2px 0;}
+.server-card h3{
+  margin:0 0 4px;
+  font-size:15px;
+  display:flex; justify-content:space-between; align-items:center;
+  gap:6px;
+}
+.server-card .meta{
+  font-size:11px;
+  color:var(--text-muted);
+  display:flex; gap:10px; flex-wrap:wrap;
+  margin-bottom:10px;
+  font-family:var(--font-mono);
+}
+.badge{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:100px;
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  border:1px solid var(--border);
+  color:var(--text-muted);
+}
+.badge.region{border-color:var(--accent-2); color:var(--accent-2);}
+
+.mini-leaderboard{list-style:none; margin:0; padding:0; max-height:220px; overflow-y:auto;}
+.mini-leaderboard li{
+  display:flex; align-items:center; gap:8px;
+  padding:4px 0;
+  font-size:12.5px;
+  border-bottom:1px dashed var(--border);
+}
+.mini-leaderboard li:last-child{border-bottom:none;}
+.mini-leaderboard .rank{width:16px; color:var(--text-muted); font-family:var(--font-mono);}
+.mini-leaderboard .name{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.mini-leaderboard .score{font-family:var(--font-mono); color:var(--accent); font-weight:600;}
+.mini-leaderboard .bar-bg{
+  flex-basis:60px; height:5px; background:var(--bg-panel-alt); border-radius:4px; overflow:hidden;
+}
+.mini-leaderboard .bar-fill{height:100%; background:var(--accent-2);}
+
+.empty-note{
+  color:var(--text-muted);
+  font-size:12px;
+  font-style:italic;
+  padding:8px 0;
+}
+
+/* ---------------- leaderboard table ---------------- */
+.table-wrap{
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow-x:auto;
+}
+table{width:100%; border-collapse:collapse; font-size:13px; min-width:720px;}
+thead th{
+  text-align:left;
+  padding:10px 12px;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  color:var(--text-muted);
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+  user-select:none;
+  white-space:nowrap;
+}
+thead th:hover{color:var(--accent);}
+thead th.sorted{color:var(--accent);}
+tbody td{
+  padding:9px 12px;
+  border-bottom:1px solid var(--border);
+  font-family:var(--font-mono);
+  white-space:nowrap;
+}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--bg-panel-alt);}
+.rank-cell{color:var(--text-muted);}
+.name-cell{font-family:var(--font-display); font-weight:600; color:var(--text);}
+.win-rate-bar{
+  display:inline-block; width:60px; height:6px; border-radius:4px;
+  background:var(--bg-panel-alt); overflow:hidden; vertical-align:middle; margin-right:6px;
+}
+.win-rate-bar span{display:block; height:100%; background:var(--success);}
+
+/* ---------------- history ---------------- */
+.history-list{list-style:none; margin:0; padding:0;}
+.history-item{
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:12px 14px;
+  margin-bottom:8px;
+  font-size:13px;
+}
+.history-item .top-row{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.history-item .winner{color:var(--success); font-weight:700;}
+.history-item .time{color:var(--text-muted); font-family:var(--font-mono); font-size:11px;}
+.history-item .participants{margin-top:6px; color:var(--text-muted); font-size:12px;}
+
+/* ---------------- settings ---------------- */
+.settings-block{
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px 18px;
+  margin-bottom:14px;
+  font-size:13.5px;
+  line-height:1.6;
+}
+.settings-block h3{margin-top:0; font-size:15px;}
+.settings-block ul{margin:8px 0; padding-left:20px;}
+.btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+
+footer{
+  text-align:center;
+  color:var(--text-muted);
+  font-size:11px;
+  margin-top:30px;
+  padding-top:16px;
+  border-top:1px solid var(--border);
+}
+
+@media (max-width:640px){
+  .brand h1{font-size:16px;}
+  .stat-card .value{font-size:20px;}
+}
+</style>
+</head>
+<body data-theme="hud">
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">⚔</div>
+      <div>
+        <h1>Deathmatch List</h1>
+        <p>Suivi en direct du mode <strong>Pro Deathmatch</strong> de Starblast.io</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill">
+        <span class="status-dot" id="statusDotSim"></span>
+        <span id="statusTextSim">simstatus…</span>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot" id="statusDotLive"></span>
+        <span id="statusTextLive">live api…</span>
+      </div>
+      <select id="themeSelect" title="Changer de thème">
+        <option value="hud">Thème : HUD Tactique</option>
+        <option value="light">Thème : Clair</option>
+        <option value="cyber">Thème : Cyberpunk</option>
+        <option value="starblast">Thème : Starblast Rouge</option>
+        <option value="matrix">Thème : Matrix</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="overview" id="overviewCards">
+    <div class="stat-card"><div class="label">Serveurs Pro Deathmatch actifs</div><div class="value" id="statServers">0</div></div>
+    <div class="stat-card"><div class="label">Joueurs en jeu maintenant</div><div class="value" id="statPlayersNow">0</div></div>
+    <div class="stat-card"><div class="label">Joueurs suivis (base locale)</div><div class="value" id="statPlayersTracked">0</div></div>
+    <div class="stat-card"><div class="label">Parties enregistrées</div><div class="value" id="statGamesRecorded">0</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="live">En direct</button>
+    <button class="tab-btn" data-tab="leaderboard">Classement</button>
+    <button class="tab-btn" data-tab="history">Historique</button>
+    <button class="tab-btn" data-tab="settings">À propos / Réglages</button>
+  </div>
+
+  <!-- ============ TAB: LIVE ============ -->
+  <section class="tab-panel active" id="tab-live">
+    <div class="filters-row">
+      <label><input type="checkbox" class="region-filter" value="America" checked> America</label>
+      <label><input type="checkbox" class="region-filter" value="Europe" checked> Europe</label>
+      <label><input type="checkbox" class="region-filter" value="Asia" checked> Asia</label>
+      <label style="margin-left:auto;"><input type="checkbox" id="toggleTracking" checked> Activer le suivi des scores (kills / victoires / temps de jeu)</label>
+    </div>
+    <div class="server-grid" id="serverGrid">
+      <div class="empty-note">Recherche de serveurs Pro Deathmatch en cours…</div>
+    </div>
+  </section>
+
+  <!-- ============ TAB: LEADERBOARD ============ -->
+  <section class="tab-panel" id="tab-leaderboard">
+    <div class="filters-row">
+      <input type="text" id="searchPlayer" placeholder="Rechercher un pseudo…">
+      <span style="margin-left:auto; font-size:12px; color:var(--text-muted);">Cliquez sur une colonne pour trier</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="rank">#</th>
+            <th data-sort="name">Pseudo</th>
+            <th data-sort="games">Parties</th>
+            <th data-sort="wins">Victoires</th>
+            <th data-sort="losses">Défaites</th>
+            <th data-sort="winrate">% Victoire</th>
+            <th data-sort="kills">Kills totaux</th>
+            <th data-sort="kd">Kills / Partie</th>
+            <th data-sort="playtime">Temps de jeu</th>
+            <th data-sort="last">Dernière activité</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+          <tr><td colspan="10" class="empty-note">Aucune donnée pour le moment. Laissez la page ouverte pendant que des parties de Pro Deathmatch se déroulent pour commencer à collecter des statistiques.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ TAB: HISTORY ============ -->
+  <section class="tab-panel" id="tab-history">
+    <ul class="history-list" id="historyList">
+      <li class="empty-note">Aucune partie enregistrée pour le moment.</li>
+    </ul>
+  </section>
+
+  <!-- ============ TAB: SETTINGS ============ -->
+  <section class="tab-panel" id="tab-settings">
+    <div class="settings-block">
+      <h3>Comment ça marche</h3>
+      <p>Deathmatch List se connecte à deux sources publiques liées à Starblast.io :</p>
+      <ul>
+        <li><span class="mono">simstatus.json</span> (officiel Starblast) — donne la liste des serveurs actifs et leur mode, toutes les ~10 secondes.</li>
+        <li>L'API communautaire <span class="mono">live-api</span> (le même service utilisé par ServerList+) — permet de suivre en direct le score de chaque joueur dans les parties de Pro Deathmatch filtrées.</li>
+      </ul>
+      <p>Seuls les serveurs dont le mode est <strong>Deathmatch officiel</strong> (Pro Deathmatch, hors parties personnalisées/moddées) sont affichés et suivis.</p>
+    </div>
+    <div class="settings-block">
+      <h3>Comment les statistiques sont calculées</h3>
+      <ul>
+        <li><strong>Kills totaux</strong> : à chaque fois que le score d'un joueur augmente sur le flux en direct, un kill est comptabilisé. C'est une estimation fiable dans l'immense majorité des cas, mais elle peut très rarement sous-compter si deux kills arrivent entre deux mises à jour réseau.</li>
+        <li><strong>Victoire / Défaite / Partie jouée</strong> : une partie se termine dès qu'un joueur atteint 12 points (règle officielle du Pro Deathmatch). Le joueur qui atteint 12 est compté vainqueur ; tous les autres joueurs présents dans le serveur à ce moment sont comptés comme ayant joué et perdu cette manche.</li>
+        <li><strong>Temps de jeu</strong> : cumul du temps pendant lequel le pseudo a été détecté présent dans un serveur Pro Deathmatch suivi par cette page.</li>
+        <li>Ces statistiques sont donc <strong>une estimation communautaire</strong>, pas le classement ELO officiel du Pro Deathmatch Championship de Starblast.</li>
+      </ul>
+    </div>
+    <div class="settings-block">
+      <h3>Limites importantes</h3>
+      <ul>
+        <li>Les données ne sont enregistrées que <strong>pendant que cette page reste ouverte dans votre navigateur</strong> — ce n'est pas un serveur qui tourne en continu. Fermer l'onglet arrête la collecte.</li>
+        <li>Les statistiques sont stockées uniquement <strong>sur cet appareil / ce navigateur</strong> (localStorage). Elles ne sont pas partagées avec d'autres visiteurs du site.</li>
+        <li>Si un joueur quitte une partie avant qu'elle ne se termine, la manche en cours n'est pas comptabilisée pour lui.</li>
+        <li>Le site dépend de services tiers (Starblast.io et l'API communautaire) : si l'un d'eux est indisponible, le suivi en direct s'interrompt temporairement.</li>
+      </ul>
+    </div>
+    <div class="settings-block">
+      <h3>Données</h3>
+      <div class="btn-row">
+        <button id="exportBtn">Exporter les statistiques (.json)</button>
+        <button id="importBtn">Importer un fichier .json</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none;">
+        <button class="danger-btn" id="resetBtn">Réinitialiser toutes les statistiques</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Deathmatch List — outil communautaire non affilié à Neuronality SARL. Données via starblast.io et une API tierce communautaire.
+  </footer>
+
+</div>
+
+<script>
+"use strict";
+
+/* ===================================================================
+   CONFIG
+   =================================================================== */
+const CONFIG = {
+  simStatusEndpoint: "https://starblast.io/simstatus.json",
+  simStatusPollMs: 10000,
+  liveApiProvider: "wss://starblast.dankdmitron.dev/",
+  roundWinScore: 12,
+  playtimeTickMs: 1000,
+  uiRefreshMs: 1500,
+  historyLimit: 300,
+  storageKey: "deathmatchList_v1"
+};
+
+/* ===================================================================
+   UTILITAIRES
+   =================================================================== */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+function formatDuration(ms){
+  if (!ms || ms < 1000) return "0 min";
+  let totalMin = Math.floor(ms/60000);
+  let h = Math.floor(totalMin/60);
+  let m = totalMin % 60;
+  if (h > 0) return `${h} h ${m} min`;
+  return `${m} min`;
+}
+function timeAgo(ts){
+  let diff = Date.now() - ts;
+  let s = Math.floor(diff/1000);
+  if (s < 60) return "à l'instant";
+  let m = Math.floor(s/60);
+  if (m < 60) return `il y a ${m} min`;
+  let h = Math.floor(m/60);
+  if (h < 24) return `il y a ${h} h`;
+  let d = Math.floor(h/24);
+  return `il y a ${d} j`;
+}
+
+/* ===================================================================
+   STOCKAGE LOCAL DES STATISTIQUES
+   =================================================================== */
+class StatsStore{
+  constructor(){
+    this.data = this._load();
+  }
+  _load(){
+    try{
+      let raw = localStorage.getItem(CONFIG.storageKey);
+      if (!raw) return this._blank();
+      let parsed = JSON.parse(raw);
+      if (!parsed.players || !parsed.history) return this._blank();
+      return parsed;
+    }catch(e){
+      return this._blank();
+    }
+  }
+  _blank(){
+    return { players:{}, history:[], meta:{ createdAt: Date.now() } };
+  }
+  save(){
+    try{
+      localStorage.setItem(CONFIG.storageKey, JSON.stringify(this.data));
+    }catch(e){ /* quota dépassé ou navigation privée : on ignore silencieusement */ }
+  }
+  getPlayer(name){
+    if (!this.data.players[name]){
+      this.data.players[name] = {
+        name,
+        games:0, wins:0, losses:0, kills:0,
+        playtimeMs:0,
+        bestScore:0,
+        firstSeen: Date.now(),
+        lastSeen: Date.now()
+      };
+    }
+    return this.data.players[name];
+  }
+  touch(name){
+    let p = this.getPlayer(name);
+    p.lastSeen = Date.now();
+  }
+  addKill(name){
+    let p = this.getPlayer(name);
+    p.kills += 1;
+    p.lastSeen = Date.now();
+  }
+  addPlaytime(name, ms){
+    let p = this.getPlayer(name);
+    p.playtimeMs += ms;
+    p.lastSeen = Date.now();
+  }
+  recordScore(name, score){
+    let p = this.getPlayer(name);
+    if (score > p.bestScore) p.bestScore = score;
+  }
+  recordRound(winnerName, participantNames, meta){
+    let ts = Date.now();
+    for (let name of participantNames){
+      let p = this.getPlayer(name);
+      p.games += 1;
+      if (name === winnerName) p.wins += 1; else p.losses += 1;
+      p.lastSeen = ts;
+    }
+    this.data.history.unshift({
+      ts,
+      winner: winnerName,
+      participants: participantNames,
+      region: meta.region || "?",
+      systemName: meta.systemName || "Deathmatch",
+      systemId: meta.systemId || null
+    });
+    if (this.data.history.length > CONFIG.historyLimit){
+      this.data.history.length = CONFIG.historyLimit;
+    }
+    this.save();
+  }
+  reset(){
+    this.data = this._blank();
+    this.save();
+  }
+  playersArray(){
+    return Object.values(this.data.players);
+  }
+}
+
+const store = new StatsStore();
+
+/* ===================================================================
+   GESTION DES THÈMES
+   =================================================================== */
+const ThemeManager = {
+  key: "deathmatchList_theme",
+  init(){
+    let saved = localStorage.getItem(this.key) || "hud";
+    document.body.setAttribute("data-theme", saved);
+    document.getElementById("themeSelect").value = saved;
+    document.getElementById("themeSelect").addEventListener("change", (e) => {
+      document.body.setAttribute("data-theme", e.target.value);
+      localStorage.setItem(this.key, e.target.value);
+    });
+  }
+};
+
+/* ===================================================================
+   ONGLET / NAVIGATION
+   =================================================================== */
+function initTabs(){
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    });
+  });
+}
+
+/* ===================================================================
+   SUIVI DES SERVEURS (basé sur SimStatusListProvider)
+   simstatus.json -> liste des serveurs / régions / systèmes actifs
+   =================================================================== */
+class SimStatusService{
+  constructor(){
+    this.simStatus = [];
+    this.listeners = new Set();
+    this.ok = false;
+  }
+  on(handler){ this.listeners.add(handler); }
+  async start(){
+    await this._tick();
+    setInterval(() => this._tick(), CONFIG.simStatusPollMs);
+  }
+  async _tick(){
+    try{
+      let res = await fetch(CONFIG.simStatusEndpoint, { cache:"no-store" });
+      this.simStatus = await res.json();
+      this.ok = true;
+      setStatus("Sim", true, "à jour");
+    }catch(e){
+      this.ok = false;
+      setStatus("Sim", false, "hors ligne");
+    }
+    for (let fn of this.listeners) fn(this.getDeathmatchSystems());
+  }
+  // Ne garde que les vrais serveurs "Pro Deathmatch" officiels
+  // (mode deathmatch, non custom/moddé)
+  getDeathmatchSystems(){
+    let systems = [];
+    for (let server of this.simStatus){
+      if (!server.systems) continue;
+      for (let system of server.systems){
+        if (system.mode === "deathmatch" && !system.unlisted){
+          systems.push({
+            ...system,
+            address: server.address,
+            region: server.location,
+            key: `${system.id}@${server.address}`
+          });
+        }
+      }
+    }
+    return systems;
+  }
+}
+
+/* ===================================================================
+   SUIVI EN DIRECT DES SCORES (WebSocket) — reprend le protocole
+   déjà utilisé par SpectatorV2.js du projet ServerList+
+   =================================================================== */
+class LiveSystemSocket{
+  constructor(system, callbacks){
+    this.system = system;             // objet système (id, address, region, name, key...)
+    this.callbacks = callbacks;       // { onUpdate, onKill, onRoundWin, onClose }
+    this.players = new Map();         // slotId -> {id, name, score, lastScore, alive, ecp}
+    this.pendingNames = new Set();
+    this.destroyed = false;
+    this.roundLocked = false;         // anti double-comptage à la fin d'une manche
+    this._connect();
+  }
+  _connect(){
+    try{
+      this.socket = new WebSocket(CONFIG.liveApiProvider);
+    }catch(e){
+      this.destroyed = true;
+      return;
+    }
+    this.socket.addEventListener("open", () => {
+      this.socket.send(JSON.stringify({ name:"subscribe", data:{ id: this.system.key } }));
+    });
+    this.socket.addEventListener("message", (evt) => this._onMessage(evt));
+    this.socket.addEventListener("close", () => { this.destroyed = true; this.callbacks.onClose(this); });
+    this.socket.addEventListener("error", () => { this.destroyed = true; });
+  }
+  _onMessage(evt){
+    let message = evt.data;
+    if (typeof message === "string" && message.startsWith("{")){
+      let json;
+      try{ json = JSON.parse(message); }catch(e){ return; }
+      if (json.name === "mode_info"){
+        this.modeInfo = json.data;
+      } else if (json.name === "player_name"){
+        let slot = this.players.get(json.data.id);
+        if (slot){
+          slot.name = (json.data.player_name || "???").replace(/[\u202E<>]/g, "");
+          slot.ecp = !!json.data.custom;
+        }
+      }
+    } else if (message instanceof Blob){
+      message.arrayBuffer().then(buf => this._onBinary(buf));
+    }
+  }
+  _onBinary(buffer){
+    if (this.destroyed) return;
+    let view = new DataView(buffer);
+    if (view.getUint8(0) !== 0x01) return; // seul le paquet de positions/scores nous intéresse
+
+    let seenIds = new Set();
+    for (let offset = 1; offset <= view.byteLength - 15; offset += 15){
+      let id = view.getUint8(offset);
+      let score = view.getUint32(offset + 9, true);
+      let statusBits = view.getUint16(offset + 13, true);
+      let alive = (statusBits & (1 << 15)) !== 0;
+      seenIds.add(id);
+
+      let slot = this.players.get(id);
+      if (!slot){
+        slot = { id, name:"???", score, lastScore:score, alive, ecp:false, joinedAt: Date.now() };
+        this.players.set(id, slot);
+        // demande le pseudo associé à cet id
+        this.socket.send(JSON.stringify({ name:"get_name", data:{ id } }));
+      } else {
+        slot.lastScore = slot.score;
+        slot.score = score;
+        slot.alive = alive;
+
+        // une hausse de score = un kill détecté
+        if (slot.score > slot.lastScore && slot.name && slot.name !== "???"){
+          this.callbacks.onKill(slot.name);
+        }
+
+        // une manche se termine dès qu'un joueur atteint le score de victoire
+        if (!this.roundLocked && slot.score >= CONFIG.roundWinScore && slot.name && slot.name !== "???"){
+          this._finishRound(slot.name);
+        }
+      }
+    }
+
+    // retire les joueurs qui ne sont plus présents dans le paquet
+    for (let id of [...this.players.keys()]){
+      if (!seenIds.has(id)) this.players.delete(id);
+    }
+
+    this.callbacks.onUpdate(this);
+  }
+  _finishRound(winnerName){
+    this.roundLocked = true;
+    let participants = [];
+    for (let slot of this.players.values()){
+      if (slot.name && slot.name !== "???") participants.push(slot.name);
+    }
+    this.callbacks.onRoundWin(winnerName, participants, this.system);
+    // laisse le temps au serveur de remettre les scores à 0 avant de ré-armer la détection
+    setTimeout(() => { this.roundLocked = false; }, 5000);
+  }
+  getLivePresentNames(){
+    let names = [];
+    for (let slot of this.players.values()){
+      if (slot.name && slot.name !== "???") names.push(slot.name);
+    }
+    return names;
+  }
+  destroy(){
+    this.destroyed = true;
+    try{ this.socket.close(); }catch(e){}
+  }
+}
+
+/* ===================================================================
+   GESTIONNAIRE DE CONNEXIONS — ouvre/ferme une socket par serveur
+   Pro Deathmatch actif
+   =================================================================== */
+class SocketPool{
+  constructor(){
+    this.sockets = new Map(); // key -> LiveSystemSocket
+    this.enabled = true;
+  }
+  setEnabled(val){
+    this.enabled = val;
+    if (!val){
+      for (let s of this.sockets.values()) s.destroy();
+      this.sockets.clear();
+      setStatus("Live", false, "désactivé");
+    }
+  }
+  sync(systems){
+    if (!this.enabled) return;
+    let currentKeys = new Set(systems.map(s => s.key));
+
+    // ferme les sockets des serveurs qui ont disparu
+    for (let [key, sock] of this.sockets){
+      if (!currentKeys.has(key)){
+        sock.destroy();
+        this.sockets.delete(key);
+      }
+    }
+    // ouvre les sockets manquantes
+    for (let system of systems){
+      if (!this.sockets.has(system.key)){
+        let sock = new LiveSystemSocket(system, {
+          onUpdate: () => { setStatus("Live", true, "en direct"); },
+          onKill: (name) => {
+            store.addKill(name);
+            store.touch(name);
+          },
+          onRoundWin: (winner, participants, sys) => {
+            if (participants.length === 0) return;
+            store.recordRound(winner, participants, {
+              region: sys.region, systemName: sys.name, systemId: sys.id
+            });
+            renderHistory();
+            renderLeaderboard();
+            updateOverview();
+          },
+          onClose: (s) => { this.sockets.delete(system.key); }
+        });
+        this.sockets.set(system.key, sock);
+      }
+    }
+  }
+  getSocket(key){ return this.sockets.get(key); }
+}
+
+const simStatusService = new SimStatusService();
+const socketPool = new SocketPool();
+let latestSystems = [];
+
+/* ===================================================================
+   STATUT DE CONNEXION (pastilles en haut de page)
+   =================================================================== */
+function setStatus(which, ok, label){
+  let dot = document.getElementById(which === "Sim" ? "statusDotSim" : "statusDotLive");
+  let text = document.getElementById(which === "Sim" ? "statusTextSim" : "statusTextLive");
+  dot.classList.remove("on","warn");
+  dot.classList.add(ok ? "on" : "warn");
+  text.textContent = (which === "Sim" ? "simstatus : " : "live api : ") + label;
+}
+
+/* ===================================================================
+   ACCUMULATION DU TEMPS DE JEU
+   =================================================================== */
+setInterval(() => {
+  if (!socketPool.enabled) return;
+  let present = new Set();
+  for (let sock of socketPool.sockets.values()){
+    for (let name of sock.getLivePresentNames()) present.add(name);
+  }
+  for (let name of present){
+    store.addPlaytime(name, CONFIG.playtimeTickMs);
+  }
+  if (present.size > 0) store.save();
+}, CONFIG.playtimeTickMs);
+
+/* ===================================================================
+   RENDU : SERVEURS EN DIRECT
+   =================================================================== */
+function getActiveRegionFilters(){
+  return [...document.querySelectorAll(".region-filter:checked")].map(el => el.value);
+}
+
+function renderServers(){
+  let grid = document.getElementById("serverGrid");
+  let activeRegions = getActiveRegionFilters();
+  let systems = latestSystems.filter(s => activeRegions.includes(s.region));
+
+  if (systems.length === 0){
+    grid.innerHTML = `<div class="empty-note">Aucun serveur Pro Deathmatch actif pour les régions sélectionnées en ce moment.</div>`;
+    return;
+  }
+
+  grid.innerHTML = systems.map(system => {
+    let sock = socketPool.getSocket(system.key);
+    let rows = "";
+    if (sock && sock.players.size > 0){
+      let players = [...sock.players.values()]
+        .filter(p => p.name && p.name !== "???")
+        .sort((a,b) => b.score - a.score)
+        .slice(0, 10);
+      let maxScore = Math.max(CONFIG.roundWinScore, ...players.map(p => p.score));
+      rows = players.map((p, i) => `
+        <li>
+          <span class="rank">${i+1}</span>
+          <span class="name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}${p.ecp ? " ⭐" : ""}</span>
+          <span class="bar-bg"><span class="bar-fill" style="width:${Math.min(100,(p.score/maxScore)*100)}%"></span></span>
+          <span class="score">${p.score}</span>
+        </li>`).join("");
+    } else {
+      rows = `<div class="empty-note">${socketPool.enabled ? "Connexion au suivi en direct…" : "Suivi désactivé"}</div>`;
+    }
+
+    return `
+      <div class="server-card">
+        <span class="corner tl"></span><span class="corner br"></span>
+        <h3><span>${escapeHtml(system.name || ("Système #" + system.id))}</span><span class="badge region">${escapeHtml(system.region)}</span></h3>
+        <div class="meta">
+          <span>#${system.id}</span>
+          <span>${Math.floor(system.time/60)} min</span>
+          <span>${system.players} joueur${system.players>1?"s":""}</span>
+        </div>
+        <ul class="mini-leaderboard">${rows}</ul>
+      </div>
+    `;
+  }).join("");
+}
+
+/* ===================================================================
+   RENDU : CLASSEMENT
+   =================================================================== */
+let sortState = { key:"kills", dir:-1 };
+
+function renderLeaderboard(){
+  let tbody = document.getElementById("leaderboardBody");
+  let search = (document.getElementById("searchPlayer").value || "").toLowerCase();
+  let players = store.playersArray().filter(p => p.name.toLowerCase().includes(search));
+
+  if (players.length === 0){
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-note">Aucune donnée pour le moment. Laissez la page ouverte pendant que des parties de Pro Deathmatch se déroulent pour commencer à collecter des statistiques.</td></tr>`;
+    return;
+  }
+
+  players.forEach(p => {
+    p._winrate = p.games > 0 ? (p.wins / p.games) * 100 : 0;
+    p._kd = p.games > 0 ? (p.kills / p.games) : p.kills;
+  });
+
+  const sortMap = {
+    name: (a,b) => a.name.localeCompare(b.name),
+    games: (a,b) => a.games - b.games,
+    wins: (a,b) => a.wins - b.wins,
+    losses: (a,b) => a.losses - b.losses,
+    winrate: (a,b) => a._winrate - b._winrate,
+    kills: (a,b) => a.kills - b.kills,
+    kd: (a,b) => a._kd - b._kd,
+    playtime: (a,b) => a.playtimeMs - b.playtimeMs,
+    last: (a,b) => a.lastSeen - b.lastSeen
+  };
+  let cmp = sortMap[sortState.key] || sortMap.kills;
+  players.sort((a,b) => cmp(a,b) * sortState.dir);
+
+  tbody.innerHTML = players.map((p, i) => `
+    <tr>
+      <td class="rank-cell">${i+1}</td>
+      <td class="name-cell">${escapeHtml(p.name)}</td>
+      <td>${p.games}</td>
+      <td>${p.wins}</td>
+      <td>${p.losses}</td>
+      <td><span class="win-rate-bar"><span style="width:${p._winrate.toFixed(0)}%"></span></span>${p._winrate.toFixed(0)}%</td>
+      <td>${p.kills}</td>
+      <td>${p._kd.toFixed(2)}</td>
+      <td>${formatDuration(p.playtimeMs)}</td>
+      <td>${timeAgo(p.lastSeen)}</td>
+    </tr>
+  `).join("");
+
+  document.querySelectorAll("thead th").forEach(th => {
+    th.classList.toggle("sorted", th.dataset.sort === sortState.key);
+  });
+}
+
+/* ===================================================================
+   RENDU : HISTORIQUE
+   =================================================================== */
+function renderHistory(){
+  let list = document.getElementById("historyList");
+  if (store.data.history.length === 0){
+    list.innerHTML = `<li class="empty-note">Aucune partie enregistrée pour le moment.</li>`;
+    return;
+  }
+  list.innerHTML = store.data.history.slice(0, 100).map(h => `
+    <li class="history-item">
+      <div class="top-row">
+        <div><span class="winner">🏆 ${escapeHtml(h.winner)}</span> a gagné une manche sur <strong>${escapeHtml(h.systemName)}</strong> <span class="badge region">${escapeHtml(h.region)}</span></div>
+        <div class="time">${timeAgo(h.ts)}</div>
+      </div>
+      <div class="participants">Participants (${h.participants.length}) : ${h.participants.map(escapeHtml).join(", ")}</div>
+    </li>
+  `).join("");
+}
+
+/* ===================================================================
+   RENDU : VUE D'ENSEMBLE
+   =================================================================== */
+function updateOverview(){
+  document.getElementById("statServers").textContent = latestSystems.length;
+  let playersNow = latestSystems.reduce((sum, s) => sum + (s.players||0), 0);
+  document.getElementById("statPlayersNow").textContent = playersNow;
+  document.getElementById("statPlayersTracked").textContent = store.playersArray().length;
+  document.getElementById("statGamesRecorded").textContent = store.data.history.length;
+}
+
+/* ===================================================================
+   EXPORT / IMPORT / RESET
+   =================================================================== */
+function initSettingsActions(){
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    let blob = new Blob([JSON.stringify(store.data, null, 2)], { type:"application/json" });
+    let url = URL.createObjectURL(blob);
+    let a = document.createElement("a");
+    a.href = url;
+    a.download = `deathmatch-list-stats-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("importBtn").addEventListener("click", () => {
+    document.getElementById("importFile").click();
+  });
+  document.getElementById("importFile").addEventListener("change", (e) => {
+    let file = e.target.files[0];
+    if (!file) return;
+    let reader = new FileReader();
+    reader.onload = () => {
+      try{
+        let parsed = JSON.parse(reader.result);
+        if (parsed.players && parsed.history){
+          store.data = parsed;
+          store.save();
+          renderLeaderboard();
+          renderHistory();
+          updateOverview();
+          alert("Statistiques importées avec succès.");
+        } else {
+          alert("Fichier invalide.");
+        }
+      }catch(err){
+        alert("Impossible de lire ce fichier JSON.");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    if (confirm("Cette action supprime définitivement toutes les statistiques enregistrées sur cet appareil. Continuer ?")){
+      store.reset();
+      renderLeaderboard();
+      renderHistory();
+      updateOverview();
+    }
+  });
+}
+
+/* ===================================================================
+   INITIALISATION GÉNÉRALE
+   =================================================================== */
+function init(){
+  ThemeManager.init();
+  initTabs();
+  initSettingsActions();
+
+  document.querySelectorAll(".region-filter").forEach(el => el.addEventListener("change", renderServers));
+  document.getElementById("searchPlayer").addEventListener("input", renderLeaderboard);
+  document.getElementById("toggleTracking").addEventListener("change", (e) => {
+    socketPool.setEnabled(e.target.checked);
+    if (e.target.checked) socketPool.sync(latestSystems);
+  });
+  document.querySelectorAll("thead th[data-sort]").forEach(th => {
+    th.addEventListener("click", () => {
+      if (sortState.key === th.dataset.sort){
+        sortState.dir *= -1;
+      } else {
+        sortState.key = th.dataset.sort;
+        sortState.dir = -1;
+      }
+      renderLeaderboard();
+    });
+  });
+
+  simStatusService.on((systems) => {
+    latestSystems = systems;
+    socketPool.sync(systems);
+    renderServers();
+    updateOverview();
+  });
+  simStatusService.start();
+
+  renderLeaderboard();
+  renderHistory();
+  updateOverview();
+
+  // rafraîchissement régulier de l'affichage en direct (scores qui bougent)
+  setInterval(() => {
+    renderServers();
+  }, CONFIG.uiRefreshMs);
+
+  // sauvegarde périodique de sécurité
+  setInterval(() => store.save(), 10000);
+
+  window.addEventListener("beforeunload", () => store.save());
+}
+
+init();
+</script>
+</body>
+</html>
